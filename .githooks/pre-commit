@@ -1,0 +1,66 @@
+#!/bin/sh
+#
+# Turn this githook on once per clone: git config core.hooksPath .githooks
+#
+# Refuses a commit while the name of any file being committed, or any line of
+# a text file being committed, has a forbidden symbol: a typographic dash,
+# ellipsis, arrow, curly quote, emoji, invisible space, control character and
+# so on. Letters in any language are fine. The contents of binary files are
+# skipped.
+#
+# The check looks at what's staged (the version the commit will hold). A
+# check that can't run (git fails, say) refuses the commit too, so a broken
+# check is never mistaken for a pass.
+
+# Work from the top of the repository, so paths are found wherever the hook
+# is run from.
+SCRIPT_DIR=$(dirname "$0")
+PROJECT_ROOT="$SCRIPT_DIR/.."
+
+cd "$PROJECT_ROOT" || exit 1
+
+# Becomes 1 as soon as any check fails; the hook exits with it at the end.
+status=0
+
+# --- Symbols stay ASCII ------------------------------------------------------
+
+# Refuses forbidden symbols in the names and staged versions of the files
+# being added or changed, found by check-symbols.py.
+check_symbols() {
+  found=""
+  check_status=0
+
+  if ! command -v python3 >/dev/null 2>&1; then
+    found="  (python3 isn't installed, so this couldn't be checked)"
+  else
+    found="$(python3 .githooks/check-symbols.py)"
+    check_status=$?
+
+    # A non-zero exit means the check couldn't finish (git failed, or the
+    # script crashed), so the commit is refused even if nothing was listed.
+    if [ "$check_status" -ne 0 ]; then
+      status=1
+      if [ -z "$found" ]; then
+        found="  (check-symbols.py failed; see the error above)"
+      fi
+    fi
+  fi
+
+  if [ -n "$found" ]; then
+    printf '%s\n' "These file names and lines have forbidden symbols or emojis:" >&2
+    printf '\n' >&2
+    printf '%s\n' "$found" >&2
+    printf '\n' >&2
+    printf '%s\n' 'Letters in any language are fine, but write symbols as plain text: "..."' >&2
+    printf '%s\n' 'for an ellipsis, "-" for a dash, "->" for an arrow, a word instead of an' >&2
+    printf '%s\n' 'icon. Keep the repository ASCII-only in its symbols.' >&2
+    printf '\n' >&2
+    status=1
+  fi
+}
+
+# --- Run every check ---------------------------------------------------------
+
+check_symbols
+
+exit "$status"

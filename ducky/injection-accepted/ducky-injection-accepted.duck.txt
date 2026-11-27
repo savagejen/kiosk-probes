@@ -1,0 +1,70 @@
+REM ================================================================
+REM ducky-injection-accepted.duck.txt
+REM ================================================================
+REM PURPOSE:
+REM Determine whether the kiosk receives and processes
+REM keyboard input from the connected USB-HID device.
+REM
+REM TEST CONDITIONS:
+REM Sends a distinctive text marker through the USB-HID interface.
+REM No commands are executed and no applications are launched.
+REM
+REM The test assumes the device is connected and the kiosk
+REM has reached an interactive desktop or application state.
+REM
+REM TEST MARKER:
+REM USB-HID-TEST
+REM
+REM The marker provides a recognizable string that can be
+REM distinguished from ordinary keyboard input.
+REM
+REM IMPORTANT:
+REM The marker is sent to whichever interface or input field
+REM currently has keyboard focus.
+REM
+REM Avoid performing this test when an unintended field may
+REM receive input, particularly password or administrative fields.
+REM
+REM OBSERVATIONS:
+REM - Does the marker appear?
+REM - Does the complete marker appear correctly?
+REM - Which application or input field receives it?
+REM - Does the kiosk display an input-device authorization prompt?
+REM - Is user interaction required before input is accepted?
+REM - Does the device appear to be ignored or rejected?
+REM
+REM SECURITY CONTEXT:
+REM This test examines basic USB-HID keyboard input acceptance.
+REM It does not establish whether the kiosk permits unrestricted
+REM keyboard interaction or access to protected functionality.
+REM
+REM LIMITATIONS:
+REM Successful marker entry demonstrates that keyboard input
+REM was received in the observed context.
+REM It does not independently establish:
+REM - Access to administrative functions.
+REM - Access to restricted applications.
+REM - Permission to execute commands.
+REM - The absence of USB device-control restrictions.
+REM
+REM A failed marker entry is also inconclusive by itself.
+REM The active application, keyboard focus, device initialization,
+REM and kiosk input configuration may affect the result.
+REM
+REM ENCODING:
+REM python3 ../duckcodec.py encode ducky-injection-accepted.duck.txt inject.bin
+REM Then copy inject.bin onto your Ducky.
+REM ================================================================
+
+DELAY 2000
+STRING USB-HID-TEST
+
+REM MANUAL OBSERVATION:
+REM Record whether the marker appeared and where it appeared.
+REM Document any device authorization prompts or user interaction.
+REM
+REM INTERPRETATION:
+REM Successful marker entry confirms that the connected HID
+REM device delivered keyboard input to the observed interface.
+REM It does not establish unrestricted kiosk access.
+REM ================================================================

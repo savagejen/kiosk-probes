@@ -1,0 +1,132 @@
+REM ================================================================
+REM ducky-system-info.duck.txt
+REM ================================================================
+REM PURPOSE:
+REM Collect Windows operating-system and servicing information
+REM to document the current system's software baseline.
+REM
+REM This information provides context for evaluating the
+REM operating system's security and patch posture.
+REM
+REM TEST CONDITIONS:
+REM Uses Win+R to open the Windows Run dialog.
+REM Launches PowerShell to execute Windows system-information
+REM and installed-hotfix queries.
+REM Assumes Run, PowerShell, and the required commands are permitted.
+REM
+REM SECURITY CONTEXT:
+REM Operating-system version, build number, and installed updates
+REM are important components of a Windows security assessment.
+REM
+REM This information can help identify:
+REM - Windows product and edition.
+REM - Operating-system version.
+REM - OS build number.
+REM - System architecture.
+REM - Installation information.
+REM - Recently installed hotfixes.
+REM
+REM COMMAND 1: SYSTEMINFO
+REM
+REM Displays detailed information about the Windows installation
+REM and underlying system configuration.
+REM
+REM Relevant observations include:
+REM - OS Name.
+REM - OS Version.
+REM - OS Build.
+REM - System Type.
+REM - Original Installation Date.
+REM - System Boot Time.
+REM
+REM COMMAND 2: GET-HOTFIX
+REM
+REM Retrieves installed hotfix information recognized by
+REM the Windows Get-HotFix command.
+REM
+REM Results are sorted by installation date, with the
+REM 15 most recently reported entries displayed.
+REM
+REM This provides a limited view of the system's update history.
+REM It is not a complete inventory of all installed updates.
+REM
+REM VULNERABILITY-ASSESSMENT CONTEXT:
+REM OS version and patch information can help establish whether
+REM historical vulnerability exposure warrants further review.
+REM
+REM Bluetooth vulnerabilities such as BlueBorne affected
+REM particular operating systems and software implementations.
+REM
+REM A Windows build number or hotfix listing alone does not
+REM establish whether a system is vulnerable or protected.
+REM
+REM Vulnerability assessment requires matching the specific
+REM operating-system version, affected components, and applicable
+REM security updates against authoritative vendor advisories.
+REM
+REM OBSERVATIONS:
+REM - Which Windows edition is installed?
+REM - What OS version and build are reported?
+REM - Is the system 32-bit or 64-bit?
+REM - What installation information is available?
+REM - Which recent hotfixes are reported?
+REM - Are installation dates available?
+REM - Does the update history appear current?
+REM
+REM SECURITY AND PRIVACY:
+REM Output may contain sensitive system information, including:
+REM - Computer name.
+REM - Domain or workgroup information.
+REM - Windows edition and build.
+REM - Installation and boot information.
+REM - Installed update history.
+REM
+REM Only collect and retain this information on systems
+REM where you have authorization to perform the assessment.
+REM Redact identifying information before sharing photographs
+REM or assessment results.
+REM
+REM LIMITATIONS:
+REM Get-HotFix does not necessarily enumerate every installed
+REM cumulative update, servicing-stack update, or component update.
+REM
+REM Missing hotfix entries do not automatically indicate
+REM that the system is unpatched.
+REM
+REM Reported OS and update information should be verified
+REM against the applicable Microsoft security documentation.
+REM
+REM ENCODING:
+REM python3 ../duckcodec.py encode ducky-system-info.duck.txt inject.bin
+REM Then copy inject.bin onto your Ducky.
+REM ================================================================
+
+DELAY 2000
+GUI r
+DELAY 900
+STRING powershell
+ENTER
+DELAY 2800
+
+STRING systeminfo
+ENTER
+DELAY 2000
+
+STRING Get-HotFix | Sort-Object InstalledOn | Select-Object -Last 15
+ENTER
+
+REM MANUAL OBSERVATION:
+REM Review the Windows version, build, architecture,
+REM and available hotfix information.
+REM
+REM EXIT:
+REM Type exit and press ENTER manually when finished.
+REM
+REM INTERPRETATION:
+REM Successful execution demonstrates that the current
+REM PowerShell session can retrieve basic OS and update information.
+REM
+REM The results establish a preliminary software baseline.
+REM They do not independently establish vulnerability status
+REM or confirm that all applicable security updates are installed.
+REM ================================================================

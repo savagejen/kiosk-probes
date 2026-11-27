@@ -1,0 +1,149 @@
+REM ================================================================
+REM ducky-powershell-bt-enum.duck.txt
+REM ================================================================
+REM PURPOSE:
+REM Determine whether PowerShell is accessible and retrieve
+REM information about Bluetooth devices, services, and network
+REM interfaces on the Windows system.
+REM
+REM TEST CONDITIONS:
+REM Uses Win+R to open the Windows Run dialog.
+REM Launches PowerShell to perform system enumeration.
+REM Assumes Run, PowerShell, and the required queries are permitted.
+REM
+REM SECURITY CONTEXT:
+REM This test examines PowerShell accessibility and the visibility
+REM of Bluetooth and network-related system information.
+REM
+REM It provides observations from several Windows subsystems:
+REM - Plug and Play device enumeration.
+REM - Bluetooth service status.
+REM - Network adapter configuration.
+REM - Local ARP cache.
+REM - IP routing table.
+REM
+REM IMPORTANT:
+REM Successful PowerShell access does not establish administrative
+REM privileges or unrestricted command execution.
+REM
+REM BLUETOOTH DEVICE ENUMERATION:
+REM Get-PnpDevice -Class Bluetooth
+REM
+REM Lists Bluetooth-class Plug and Play devices recognized
+REM by Windows.
+REM
+REM Device enumeration provides driver/device-level information,
+REM but a listed device does not independently prove that the
+REM physical Bluetooth radio is operational.
+REM
+REM BLUETOOTH SERVICE STATUS:
+REM Get-Service bthserv
+REM
+REM Displays the status and configuration of the Windows
+REM Bluetooth Support Service.
+REM
+REM A stopped service does not necessarily indicate missing
+REM Bluetooth hardware.
+REM
+REM NETWORK ADAPTER ENUMERATION:
+REM Get-NetAdapter
+REM
+REM Displays network adapters recognized by Windows.
+REM
+REM Relevant observations include:
+REM - Adapter name.
+REM - Interface description.
+REM - Operational status.
+REM
+REM Bluetooth network interfaces may appear here when present.
+REM This is not a complete inventory of Bluetooth hardware.
+REM
+REM NETWORK INFORMATION:
+REM arp -a
+REM
+REM Displays the local ARP cache, including known IPv4-to-MAC
+REM address mappings.
+REM
+REM route print
+REM
+REM Displays the system routing table and associated network
+REM interface information.
+REM
+REM OBSERVATIONS:
+REM - Does the Run dialog open?
+REM - Does PowerShell launch successfully?
+REM - Are Bluetooth-class devices listed?
+REM - What device statuses are reported?
+REM - Is the Bluetooth Support Service running?
+REM - Are Bluetooth-related network interfaces present?
+REM - What network adapters are available?
+REM - What information is present in the ARP cache?
+REM - Which routes are configured?
+REM
+REM SECURITY AND PRIVACY:
+REM Output may contain sensitive system information, including:
+REM - Device names and hardware descriptions.
+REM - Driver and device status information.
+REM - Network adapter identifiers.
+REM - MAC and IP addresses.
+REM - Internal network routes.
+REM
+REM LIMITATIONS:
+REM Device enumeration, service status, and network adapter
+REM information describe different aspects of the system.
+REM
+REM None of these observations independently establishes
+REM that Bluetooth is fully operational.
+REM
+REM A missing device entry may have several explanations,
+REM including driver, device-state, or enumeration issues.
+REM
+REM ENCODING:
+REM python3 ../duckcodec.py encode ducky-powershell-bt-enum.duck.txt inject.bin
+REM Then copy inject.bin onto your Ducky.
+REM ================================================================
+
+DELAY 2000
+GUI r
+DELAY 900
+STRING powershell
+ENTER
+DELAY 2800
+
+STRING Get-PnpDevice -Class Bluetooth | Format-Table -Auto
+ENTER
+DELAY 700
+
+STRING Get-Service bthserv
+ENTER
+DELAY 700
+
+STRING Get-NetAdapter | Format-Table Name, InterfaceDescription, Status -Auto
+ENTER
+DELAY 700
+
+STRING arp -a
+ENTER
+DELAY 700
+
+STRING route print
+ENTER
+
+REM MANUAL OBSERVATION:
+REM Review the output from each enumeration command.
+REM Record Bluetooth device status, service status,
+REM network adapters, and available network information.
+REM
+REM EXIT:
+REM Type exit and press ENTER manually when finished.
+REM
+REM INTERPRETATION:
+REM Successful execution demonstrates that PowerShell is
+REM accessible through the tested Windows interaction path.
+REM
+REM The results provide information about Bluetooth device
+REM enumeration, service configuration, and network state.
+REM
+REM They do not independently establish that a Bluetooth
+REM radio is physically present and fully operational.
+REM ================================================================

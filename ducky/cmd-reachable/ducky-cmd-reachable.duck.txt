@@ -1,0 +1,88 @@
+REM ================================================================
+REM ducky-cmd-reachable.duck.txt
+REM ================================================================
+REM PURPOSE:
+REM Test whether cmd.exe can be opened through the Windows Run
+REM dialog and whether basic commands can execute successfully.
+REM
+REM The test also displays local system and network information
+REM for documenting the endpoint's current configuration.
+REM
+REM TEST CONDITIONS:
+REM Uses Win+R to open the Windows Run dialog.
+REM Attempts to launch the Windows command interpreter (cmd.exe).
+REM Assumes the Run dialog and command interpreter are accessible.
+REM
+REM SECURITY CONTEXT:
+REM Command-shell accessibility is an important consideration
+REM when evaluating Windows application-control restrictions.
+REM
+REM This test examines whether an interactive command interpreter
+REM is reachable through the standard Windows Run interface.
+REM
+REM IMPORTANT:
+REM If Win+R or cmd.exe is restricted, the expected commands
+REM may not execute successfully.
+REM A failed launch does not independently identify which
+REM security control prevented execution.
+REM
+REM COMMANDS TESTED:
+REM - echo: Displays a shell-accessibility confirmation marker.
+REM - whoami: Displays the current security identity.
+REM - ipconfig /all: Displays local network adapter configuration.
+REM - route print: Displays the local routing table.
+REM - tasklist: Displays running processes.
+REM
+REM OBSERVATIONS:
+REM - Does the Run dialog open?
+REM - Does cmd.exe launch?
+REM - Is the SHELL-OK confirmation displayed?
+REM - Does whoami return the current user identity?
+REM - Is network configuration information displayed?
+REM - Is the routing table accessible?
+REM - Does tasklist return process information?
+REM
+REM SECURITY AND PRIVACY:
+REM Output may contain sensitive information, including:
+REM - User and domain names.
+REM - Network adapter addresses.
+REM - IP and DNS configuration.
+REM - Internal network routes.
+REM - Running process information.
+REM
+REM LIMITATIONS:
+REM Successful command execution demonstrates that cmd.exe
+REM is accessible through this particular interaction path.
+REM It does not establish unrestricted command execution,
+REM administrative privileges, or the absence of other
+REM application-control restrictions.
+REM
+REM ENCODING:
+REM python3 ../duckcodec.py encode ducky-cmd-reachable.duck.txt inject.bin
+REM Then copy inject.bin onto your Ducky.
+REM ================================================================
+
+DELAY 2000
+GUI r
+DELAY 900
+STRING cmd
+ENTER
+DELAY 2000
+STRING echo SHELL-OK & whoami & ipconfig /all & route print & tasklist
+ENTER
+
+REM MANUAL OBSERVATION:
+REM Record whether cmd.exe launches and which commands
+REM successfully return output.
+REM
+REM EXIT:
+REM Type exit and press ENTER manually when finished.
+REM
+REM INTERPRETATION:
+REM Successful execution of the SHELL-OK marker and subsequent
+REM commands demonstrates that an interactive command shell
+REM is reachable through the tested Windows interface.
+REM
+REM This is evidence of command-shell accessibility, not
+REM proof of administrative access or a security-control bypass.
+REM ================================================================

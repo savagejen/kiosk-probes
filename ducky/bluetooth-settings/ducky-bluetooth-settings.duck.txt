@@ -1,0 +1,57 @@
+REM ================================================================
+REM ducky-bluetooth-settings.duck.txt
+REM ================================================================
+REM PURPOSE:
+REM Open the Windows Bluetooth Settings page using the
+REM ms-settings:bluetooth URI through File Explorer.
+REM
+REM TEST CONDITIONS:
+REM Uses Win+E to open Explorer rather than Win+R or PowerShell.
+REM Assumes File Explorer and URI activation are permitted.
+REM
+REM SECURITY CONTEXT:
+REM The ms-settings: URI invokes Windows Settings through
+REM protocol activation rather than directly launching cmd.exe
+REM or powershell.exe.
+REM
+REM IMPORTANT:
+REM Protocol activation is a different execution path, but this
+REM does NOT establish an AppLocker or WDAC bypass.
+REM Application-control policies may still restrict related
+REM applications or components.
+REM
+REM OBSERVATIONS:
+REM - Does the Bluetooth Settings page open?
+REM - Is the Bluetooth toggle present?
+REM - Does it indicate On or Off?
+REM - Are paired devices displayed?
+REM - Does behavior differ from restricted applications?
+REM
+REM LIMITATIONS:
+REM A visible Bluetooth toggle does not prove that the physical
+REM Bluetooth radio is operational.
+REM Paired-device visibility may vary by Windows version,
+REM device state, and permissions.
+REM
+REM ENCODING:
+REM python3 ../duckcodec.py encode ducky-bluetooth-settings.duck.txt inject.bin
+REM Then copy inject.bin onto your Ducky.
+REM ================================================================
+
+DELAY 2000
+GUI e
+DELAY 2000
+CTRL l
+DELAY 600
+STRING ms-settings:bluetooth
+ENTER
+DELAY 2500
+
+REM MANUAL OBSERVATION:
+REM Record whether Settings opens and document the visible
+REM Bluetooth state and paired-device information.
+REM
+REM INTERPRETATION:
+REM Successful navigation demonstrates that this Windows
+REM interaction path is available. It does not independently
+REM establish an application-control policy exception.

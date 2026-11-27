@@ -1,0 +1,124 @@
+REM ================================================================
+REM ducky-privilege-posture.duck.txt
+REM ================================================================
+REM PURPOSE:
+REM Examine the security context and privilege posture of the
+REM currently logged-in Windows kiosk session.
+REM
+REM The test collects information about the current user identity,
+REM security groups, assigned privileges, and local Administrators
+REM group membership.
+REM
+REM TEST CONDITIONS:
+REM Uses Win+R to open the Windows Run dialog.
+REM Launches PowerShell to execute Windows identity and group
+REM enumeration commands.
+REM Assumes Run, PowerShell, and the required commands are permitted.
+REM
+REM SECURITY CONTEXT:
+REM Windows access decisions depend on the security context
+REM associated with the current process and user session.
+REM
+REM Relevant factors include:
+REM - Current user identity.
+REM - Security group membership.
+REM - User and group SIDs.
+REM - Assigned security privileges.
+REM - UAC token filtering and elevation state.
+REM
+REM IMPORTANT:
+REM Administrator group membership does not automatically mean
+REM that the current process is running with an elevated token.
+REM
+REM A user may belong to the Administrators group while operating
+REM under a filtered, non-elevated UAC token.
+REM
+REM COMMAND 1: WHOAMI /ALL
+REM
+REM Displays detailed information about the current security
+REM identity and associated access token.
+REM
+REM Information includes:
+REM - User account and SID.
+REM - Group memberships and group SIDs.
+REM - Group attributes and enabled/disabled states.
+REM - Assigned security privileges.
+REM - Privilege attributes.
+REM
+REM This information helps characterize the security context
+REM under which the current PowerShell process is running.
+REM
+REM COMMAND 2: NET LOCALGROUP ADMINISTRATORS
+REM
+REM Lists accounts and groups belonging to the local
+REM Administrators group on the system.
+REM
+REM This helps identify which accounts and groups have
+REM local Administrators group membership.
+REM
+REM Group membership alone does not establish that the
+REM current session has an elevated access token.
+REM
+REM OBSERVATIONS:
+REM - Which user account is running the session?
+REM - Is the account a member of the local Administrators group?
+REM - Which security groups appear in the current token?
+REM - Are relevant groups enabled or disabled?
+REM - Which privileges are assigned?
+REM - Which privileges are enabled or disabled?
+REM - Does the session appear to be operating with a filtered
+REM   or elevated security token?
+REM - Which accounts and groups belong to local Administrators?
+REM
+REM SECURITY AND PRIVACY:
+REM Output may contain sensitive information, including:
+REM - Usernames and domain names.
+REM - Security identifiers (SIDs).
+REM - Local account names.
+REM - Group membership information.
+REM - Security privilege assignments.
+REM
+REM LIMITATIONS:
+REM These commands describe the current security identity
+REM and associated group and privilege information.
+REM
+REM They do not independently establish that every assigned
+REM privilege can be exercised successfully.
+REM
+REM Local Administrators group membership and current token
+REM elevation are separate considerations.
+REM
+REM ENCODING:
+REM python3 ../duckcodec.py encode ducky-privilege-posture.duck.txt inject.bin
+REM Then copy inject.bin onto your Ducky.
+REM ================================================================
+
+DELAY 2000
+GUI r
+DELAY 900
+STRING powershell
+ENTER
+DELAY 2800
+
+STRING whoami /all
+ENTER
+DELAY 1000
+
+STRING net localgroup administrators
+ENTER
+
+REM MANUAL OBSERVATION:
+REM Review the current identity, group memberships,
+REM privilege assignments, and local Administrators membership.
+REM
+REM EXIT:
+REM Type exit and press ENTER manually when finished.
+REM
+REM INTERPRETATION:
+REM Successful execution demonstrates that the current session
+REM can retrieve its identity and privilege information.
+REM
+REM The results help characterize the kiosk session's security
+REM posture but do not independently establish unrestricted
+REM administrative access.
+REM ================================================================

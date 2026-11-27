@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+tests/__pycache__/
+ducky/tests/__pycache__/
+ducky/__pycache__/
+packet-squirrel/__pycache__/
+packet-squirrel/tests/__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Editor / OS
+*.swp
+*~
+.DS_Store
+.idea/
+.vscode/
+
+# Local scratch and backups
+*.tmp
+*.bak
+
+# Secrets / local config
+.env
+.env.*
+*.pem
+*.key

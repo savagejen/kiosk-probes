@@ -1,0 +1,132 @@
+REM ================================================================
+REM ducky-hotkey-filter.duck.txt
+REM ================================================================
+REM PURPOSE:
+REM Observe which standard Windows keyboard shortcuts remain
+REM responsive in the current desktop environment.
+REM
+REM This is a UI accessibility and keyboard-response test.
+REM It checks whether Windows interfaces can be invoked through
+REM their associated keyboard shortcuts.
+REM
+REM TEST CONDITIONS:
+REM Uses a sequence of standard Windows keyboard shortcuts.
+REM No commands are executed and no applications are intentionally
+REM launched through the Run dialog.
+REM
+REM IMPORTANT:
+REM This is a LIVE SEQUENCE.
+REM Watch the screen throughout execution.
+REM
+REM If a dialog or menu fails to close, subsequent keystrokes
+REM may be delivered to an unintended window or interface.
+REM Stop the test if the desktop enters an unexpected state.
+REM
+REM TESTS PERFORMED:
+REM
+REM 1) RUN DIALOG (Win+R)
+REM Check whether the Windows Run dialog appears.
+REM RUN-OK is typed as a visual confirmation marker.
+REM ENTER is intentionally NOT pressed.
+REM No application or command is launched.
+REM
+REM 2) FILE EXPLORER (Win+E)
+REM Check whether File Explorer opens successfully.
+REM ALT+F4 attempts to close the Explorer window.
+REM
+REM 3) QUICK LINK MENU (Win+X)
+REM Check whether the Windows Quick Link menu appears.
+REM No menu item is selected and no application is launched.
+REM ESCAPE dismisses the menu.
+REM
+REM 4) TASK MANAGER (Ctrl+Shift+Esc)
+REM Check whether Task Manager opens.
+REM Observe whether it initially displays:
+REM - Compact mode (simplified application list).
+REM - Expanded mode (full Task Manager interface).
+REM ALT+F4 attempts to close Task Manager.
+REM
+REM 5) START MENU (Ctrl+Esc)
+REM Check whether the Windows Start menu appears.
+REM START-OK is typed as a visual confirmation marker.
+REM ESCAPE dismisses the Start menu.
+REM
+REM 6) SHOW DESKTOP (Win+D)
+REM Check whether the Show Desktop shortcut responds.
+REM The shortcut is pressed twice to observe the toggle behavior.
+REM Existing desktop and window state may affect the result.
+REM
+REM 7) APPLICATION SWITCHING (Alt+Tab)
+REM Check whether the application-switching interface appears.
+REM This test runs LAST because it changes foreground-window
+REM focus and may affect the desktop's final state.
+REM
+REM OBSERVATIONS:
+REM - Does each shortcut produce the expected interface?
+REM - Does the interface appear completely?
+REM - Can menus and dialogs be dismissed normally?
+REM - Does Task Manager open in compact or expanded mode?
+REM - Does Show Desktop behave as expected?
+REM - Does Alt+Tab display the available application windows?
+REM
+REM LIMITATIONS:
+REM Shortcut responsiveness does not establish whether the
+REM applications or functions behind those interfaces are usable.
+REM Results may vary with Windows version, desktop state,
+REM keyboard configuration, and active security policies.
+REM
+REM EXECUTION NOTES:
+REM Unplugging the HID device interrupts further input.
+REM It does not guarantee restoration of the previous desktop state.
+REM Reconnecting and replaying the sequence starts the test again.
+REM
+REM ENCODING:
+REM python3 ../duckcodec.py encode ducky-hotkey-filter.duck.txt inject.bin
+REM Then copy inject.bin onto your Ducky.
+REM ================================================================
+
+DELAY 2000
+
+REM 1) Run dialog
+GUI r
+DELAY 900
+STRING RUN-OK
+DELAY 1500
+ESCAPE
+DELAY 800
+
+REM 2) File Explorer
+GUI e
+DELAY 1500
+ALT F4
+DELAY 800
+
+REM 3) Power-user / WinX menu
+GUI x
+DELAY 1200
+ESCAPE
+DELAY 800
+
+REM 4) Task Manager
+CTRL SHIFT ESCAPE
+DELAY 1500
+ALT F4
+DELAY 800
+
+REM 5) Start menu
+CTRL ESCAPE
+DELAY 1000
+STRING START-OK
+DELAY 1200
+ESCAPE
+DELAY 800
+
+REM 6) Show desktop
+GUI d
+DELAY 1200
+GUI d
+DELAY 800
+
+REM 7) Switch applications (LAST)
+ALT TAB
+DELAY 1200

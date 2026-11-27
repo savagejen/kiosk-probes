@@ -1,0 +1,23 @@
+{
+  "_comment": [
+    "Copy to vpnaudit.json and edit for your kiosk's VPN. Pass with -c.",
+    "vpn_endpoints: the concentrator flow(s) whose payload is encrypted.",
+    "  Match these and the packet is counted as a good tunnel packet.",
+    "allow: extra flows that are expected but not themselves the tunnel",
+    "  (e.g. IKE key exchange for IPsec). Counted as infrastructure.",
+    "Use an IP, not a hostname: a hostname implies a cleartext DNS lookup,",
+    "  which is itself a leak. Resolve the endpoint once and pin the IP.",
+    "Common ports: WireGuard udp/51820, OpenVPN udp/1194 or tcp/443,",
+    "  IPsec/IKEv2 udp/500 + udp/4500 and ESP (proto esp)."
+  ],
+
+  "vpn_endpoints": [
+    { "protocol": "udp", "ip": "203.0.113.5", "port": 51820 }
+  ],
+
+  "allow": [],
+
+  "allow_arp": true,
+  "allow_dhcp": true,
+  "allow_ipv6_ndp": true
+}

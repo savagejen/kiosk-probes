@@ -1,0 +1,89 @@
+REM ================================================================
+REM ducky-applocker-policy.duck.txt
+REM ================================================================
+REM PURPOSE:
+REM Retrieve and display the effective Windows AppLocker policy.
+REM The effective policy represents the rules applied to the
+REM system, rather than simply displaying locally configured rules.
+REM
+REM TEST CONDITIONS:
+REM Uses Win+R to open the Windows Run dialog.
+REM Launches PowerShell to query the effective AppLocker policy.
+REM Assumes Run, PowerShell, and the required policy query are
+REM permitted in the current user context.
+REM
+REM SECURITY CONTEXT:
+REM AppLocker controls application execution through rule
+REM collections and enforcement settings.
+REM
+REM Rules may depend on:
+REM - Publisher and digital signature information.
+REM - File paths and directory locations.
+REM - File hashes.
+REM - User and group membership.
+REM - Rule collection enforcement mode.
+REM
+REM IMPORTANT:
+REM This test requires PowerShell to be accessible.
+REM If Win+R or PowerShell is restricted, the commands may not
+REM execute successfully.
+REM Retrieving the policy does not establish that every rule
+REM will produce the expected result for every executable.
+REM
+REM POLICY COLLECTIONS:
+REM AppLocker can define rules for:
+REM - Executable files.
+REM - Script files.
+REM - Windows Installer files.
+REM - Packaged applications.
+REM - Dynamic-link libraries (DLLs).
+REM
+REM OBSERVATIONS:
+REM - Does the Run dialog open?
+REM - Does PowerShell launch successfully?
+REM - Does the effective policy query return results?
+REM - Which rule collections are configured?
+REM - Are collections set to Enforced or AuditOnly?
+REM - Are allow and deny rules present?
+REM
+REM LIMITATIONS:
+REM Policy output may be extensive and scroll beyond the
+REM visible PowerShell window.
+REM Rule evaluation can depend on the specific file, user,
+REM group membership, and applicable rule conditions.
+REM The presence of a rule does not necessarily mean that
+REM a particular executable will be allowed or blocked.
+REM
+REM ENCODING:
+REM python3 ../duckcodec.py encode ducky-applocker-policy.duck.txt inject.bin
+REM Then copy inject.bin onto your Ducky.
+REM ================================================================
+
+DELAY 2000
+GUI r
+DELAY 900
+STRING powershell
+ENTER
+DELAY 2800
+
+STRING (Get-AppLockerPolicy -Effective).RuleCollections | Format-Table -Auto
+ENTER
+DELAY 1200
+
+STRING Get-AppLockerPolicy -Effective -Xml | Out-Host
+ENTER
+
+REM MANUAL OBSERVATION:
+REM Review the displayed policy information.
+REM Record configured rule collections, enforcement modes,
+REM and relevant allow/deny rules.
+REM
+REM EXIT:
+REM Type exit and press ENTER manually when finished.
+REM
+REM INTERPRETATION:
+REM Successful retrieval demonstrates that the effective
+REM AppLocker policy is readable through this PowerShell path.
+REM It does not independently establish that application
+REM execution controls are functioning as intended.
+REM ================================================================
