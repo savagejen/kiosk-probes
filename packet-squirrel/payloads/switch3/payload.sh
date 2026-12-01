@@ -3,7 +3,7 @@
 # kiosk-vpn-capture  -  Packet Squirrel Mark 1 payload (switch position 3)
 # ============================================================================
 # PURPOSE:
-#   Passively capture every frame that crosses the kiosk's wired uplink, so the
+#   Passively capture the traffic crossing the kiosk's wired uplink, so the
 #   capture can later be audited (vpnaudit.py) to prove that all kiosk traffic
 #   is inside the VPN tunnel and nothing readable leaks onto the physical
 #   network.
@@ -12,8 +12,8 @@
 #   Squirrel is cabled INLINE on the kiosk's uplink:
 #       network  --[ one RJ45 ]  Packet Squirrel  [ other RJ45 ]--  kiosk
 #   A USB flash drive is in the USB-A port. On the Mark 1 the drive must be
-#   formatted so the device's old kernel can mount it: ext4 created WITHOUT the
-#   newer features, e.g.
+#   formatted so the device's old (kernel 3.18) ext4 can mount it: created
+#   WITHOUT the newer features, e.g.
 #       mkfs.ext4 -O ^64bit,^metadata_csum,^metadata_csum_seed,^orphan_file ...
 #   Run NETMODE TRANSPARENT so the Squirrel is a silent bridge: it takes no IP
 #   on the data path and injects no traffic, so the capture reflects exactly
@@ -31,24 +31,15 @@
 #   works for capture. eth0 is the required capture interface in the routed
 #   modes (NAT etc.), so we default to eth0 for anyone who later changes NETMODE.
 #
-# CAPTURE DEPTH (set SNAPLEN / EXCLUDE below):
-#   The Mark 1's CPU bridges in software, so capturing full frames of ALL
-#   traffic bogs the kiosk down. Two settings control the trade-off:
-#
-#     SNAPLEN=160  headers only (L2-L4). Fast. Enough for vpnaudit.py to say
-#                  WHICH flows leaked and where - but NOT what is inside them.
-#     SNAPLEN=0    full frames, including payloads. Needed to inspect leaking
-#                  cleartext for sensitive values (e.g. a PCI/PAN audit).
-#
-#     EXCLUDE      a tcpdump filter for traffic to skip. Set it to your VPN
-#                  tunnel (e.g. "not udp port 51820" for WireGuard) so the big,
-#                  already-encrypted tunnel is not captured. That lets you run
-#                  SNAPLEN=0 and still stay light, because only the non-tunnel
-#                  traffic - exactly what you must audit - is written in full.
-#                  Match by PORT, not IP, so it covers a whole VPN pool.
-#
-#   For a content audit: SNAPLEN=0 and EXCLUDE set to your tunnel port.
-#   Stop cleanly with the button so libpcap's buffer flushes to disk.
+# CAPTURE DEPTH (set SNAPLEN below):
+#   SNAPLEN=0   full frames - the default. A full capture lets you inspect any
+#               non-VPN cleartext for sensitive values (a PCI/PAN audit) AND
+#               verify the VPN tunnel payload is genuinely encrypted rather than
+#               assuming it. The encrypted tunnel is captured too; vpnaudit.py
+#               uses it to account for how much traffic is tunnelled.
+#   SNAPLEN=160 headers only (L2-L4) - a quick, light confirmation run. Enough
+#               for vpnaudit.py to say WHICH flows leaked, but not what is in
+#               them. Use it to prove the pipeline works, then switch back to 0.
 #
 # HANDLING THE CAPTURE (PCI):
 #   A full-frame capture of a payment environment can CONTAIN cardholder data
@@ -64,28 +55,33 @@
 #                          any occasional cleartext (DNS, NTP, update checks,
 #                          captive-portal probes) has a chance to appear.
 #   Press the button     - stops the capture, flushes, and unmounts.
-#   LED green  (FINISH)  - done. Safe to remove the USB drive.
-#   LED red    (FAIL)    - USB never mounted, or tcpdump could not start.
-#                          See vpn-audit/tcpdump.log on the stick, or logread.
+#   LED green  (FINISH)  - done, stick unmounted. Safe to remove the USB drive.
+#   LED red    (FAIL)    - USB never mounted, interface never stabilised, or
+#                          tcpdump could not start. See vpn-audit/tcpdump.log on
+#                          the stick, or logread.
 #
 #   Then, on your workstation:
 #       python3 vpnaudit.py audit loot/vpn-audit/kiosk-*.pcap -c vpnaudit.json
 #
 # NOTE:
 #   In TRANSPARENT mode the Squirrel has no IP on the data path, so it injects
-#   no traffic of its own and there is nothing to filter out of the capture.
+#   no traffic of its own. Power the Squirrel up to the cyan LED first, THEN
+#   boot the kiosk, so the capture covers the kiosk's whole boot and VPN setup.
 # ============================================================================
 
 CAPIF=eth0
 
-# Capture depth. See "CAPTURE DEPTH" in the header above.
-#   SNAPLEN=0   -> full frames (payloads included; needed for a PCI content audit)
-#   SNAPLEN=160 -> headers only (fast; leak detection but no payloads)
+# Capture depth. 0 = full frames (the default; see "CAPTURE DEPTH" above).
+# Set 160 for a quick headers-only confirmation run.
 SNAPLEN=0
-# Traffic to skip, as a tcpdump filter. Set to your VPN tunnel port so the big
-# encrypted tunnel is not captured, keeping a full-frame run light. Empty = keep
-# everything. Example (WireGuard): EXCLUDE="not udp port 51820"
-EXCLUDE=""
+
+# The Squirrel clears the LED when the payload script exits, so a final
+# FINISH/FAIL state would only flash and vanish. hold keeps the script running
+# so the light stays lit until you pull the drive and power-cycle the device.
+hold() { while :; do sleep 1; done; }
+
+# Flush and unmount the stick so it is safe to pull, then show red and hold.
+fail() { sync; umount /mnt 2>/dev/null; LED FAIL; hold; }
 
 LED SETUP
 
@@ -101,42 +97,40 @@ while ! grep -q ' /mnt ' /proc/mounts; do
     sleep 1
     WAITED=$((WAITED + 1))
     if [ "$WAITED" -ge 30 ]; then
-        LED FAIL
-        exit 1
+        LED FAIL      # no USB mounted: nothing to flush, just fail
+        hold
     fi
 done
 
 CAPDIR=/mnt/loot/vpn-audit
-mkdir -p "$CAPDIR" || { LED FAIL; exit 1; }
+mkdir -p "$CAPDIR" || fail
 STAMP=$(date +%Y%m%d-%H%M%S)
 PCAP="$CAPDIR/kiosk-$STAMP.pcap"
 LOG="$CAPDIR/tcpdump.log"
 
-# Capture to classic pcap (what vpnaudit.py reads) with normal buffering for
-# speed. Depth and any skip-filter come from SNAPLEN / EXCLUDE above. stderr
-# goes to a log on the stick so a failure can be diagnosed later. EXCLUDE is
-# intentionally unquoted so it expands into filter tokens (or nothing).
-# -Z root: this old tcpdump drops root to a service user by default, and that
-# user may not exist on the Squirrel, which kills it on startup. Stay root.
 LED ATTACK
-tcpdump -i "$CAPIF" -s "$SNAPLEN" -Z root -w "$PCAP" $EXCLUDE >"$LOG" 2>&1 &
-TPID=$!
 
-# Make sure tcpdump actually came up (bad interface, unwritable path, etc.).
-# Without this check a dead tcpdump would still show the capturing LED and
-# leave no file - exactly the failure this payload used to have.
-sleep 2
-if ! kill -0 "$TPID" 2>/dev/null; then
-    # tcpdump died at startup. Flush its log to the stick NOW so the reason
-    # survives a yank, then show red and wait for the button - you can't SSH
-    # in during a capture, so the button is how you stop and collect. The log
-    # is at vpn-audit/tcpdump.log on the drive.
-    sync
-    LED FAIL
-    BUTTON
-    sync
-    exit 1
-fi
+# Stabilise the interface and start the capture. In TRANSPARENT mode NETMODE
+# reconfigures the bridge asynchronously and briefly downs eth0 AFTER setup,
+# which kills a tcpdump that started too early ("interface went down"). So we
+# re-up the interface and restart tcpdump until it survives a few seconds; by
+# then NETMODE has settled and eth0 is stable. Each failed attempt just rewrites
+# the pcap header; the surviving one does the real capture. The kiosk can't send
+# traffic until that bridge is up anyway, so nothing real is missed meanwhile.
+# -Z root: this old tcpdump drops root to a service user that may not exist
+# here, which would kill it on startup; stay root.
+TRIES=0
+while :; do
+    ip link set "$CAPIF" up 2>/dev/null || ifconfig "$CAPIF" up 2>/dev/null
+    tcpdump -i "$CAPIF" -s "$SNAPLEN" -Z root -w "$PCAP" >"$LOG" 2>&1 &
+    TPID=$!
+    sleep 3
+    kill -0 "$TPID" 2>/dev/null && break     # survived -> interface stable
+    TRIES=$((TRIES + 1))
+    if [ "$TRIES" -ge 20 ]; then             # ~60s of trying -> give up
+        fail
+    fi
+done
 
 # Capture until the operator presses the button.
 BUTTON
@@ -155,7 +149,10 @@ umount /mnt 2>/dev/null
 if grep -q ' /mnt ' /proc/mounts; then
     sync
     LED FAIL
-    exit 1
+else
+    LED FINISH
 fi
 
-LED FINISH
+# Keep the final light on (solid green = safe to pull; red = see above) until
+# you remove the drive and power-cycle. Without this the LED just goes dark.
+hold

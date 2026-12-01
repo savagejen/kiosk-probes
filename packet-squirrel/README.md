@@ -43,7 +43,7 @@ pcap that `tcpdump -w` writes.
 
 To perform a capture: 
   1. Unplug the packet squirrel from everything and set the switch to the position 3, which is one position in the other direction from the position it was in for setup: the second position closest to the usb-a
-  2. Unplug ethernet from the kiosk and plug that cable into the packet squirrel ethernet on the eth1 side (the ethernet port on the side that the usb-a is on), then plug in another ethernet cable to the other side of the packet squirrel (eth0, the side with the micro usb on it) connecting to the kiosk
+  2. Unplug ethernet from the kiosk and plug that cable into the packet squirrel ethernet on the eth1 side (so that the cable going to the router is the ethernet port on the side that the usb-a is on), then plug in another ethernet cable to the other side of the packet squirrel (eth0, the side with the micro usb on it) connecting to the kiosk
   3. Put the legacy ext4 usb-a drive into thed packet squirrel
   4. Plug in the squirrel via micro-usb for power. 
   5. Reboot kiosk and use as normal to get a good capture.
@@ -152,13 +152,9 @@ Workflow: run `survey`, then pin the Tailscale peer endpoints it finds **plus**
 your tailnet's DERP/relay flows (as `allow` entries) so they are not counted as
 leaks. Because the set can change between sessions (new peer, direct-to-relay
 switch), re-survey when the path changes, and treat a single clean capture as a
-snapshot, not a proof for all time.
-
-A consequence for the **content capture** (`EXCLUDE` in the payload): you can't
-cleanly carve out the Tailscale tunnel by one port the way you can with plain
-WireGuard. Exclude by the peer/relay **IPs** you saw in `survey`
-(`not host <peer-ip>`), or just capture everything in full and accept the extra
-load - the port-exclusion shortcut doesn't fit Tailscale.
+snapshot, not a proof for all time. (The capture itself is unaffected - the
+payload records everything in full; Tailscale's quirks only matter when you pin
+endpoints for the audit.)
 
 ## 5. Run the audit
 
