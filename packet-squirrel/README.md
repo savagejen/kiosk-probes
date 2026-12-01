@@ -33,7 +33,7 @@ pcap that `tcpdump -w` writes.
   1. Format a small-ish usb-a drive in legacy ext4 format: sudo mkfs.ext4 -O ^64bit,^metadata_csum,^metadata_csum_seed,^orphan_file -L SQUIRREL /dev/sdc1
   2. Mount the usb-a drive and make a loot directory, then unmount it
   3. Put the packet squirrel side switch into position 4, which is the position closest to the usb-a port to put it in setup mode
-  4. Plug ethernet cable into your laptop on one end and the packet squirrel on the other
+  4. Plug ethernet cable into your laptop on one end and the packet squirrel on the other (use the ethernet port on the micro-usb side, which is eth0)
   5. Plug in squirrel using micro-usb so it's powered
   6. Wait for the blinking light on top of the packet squirrel to normalize from fast green to slow blinking blue, then run ip addr on your laptop to confirm your laptop sees the device
   7. Then run ssh -o HostKeyAlgorithms=+ssh-rsa root@172.16.32.1 to ssh into the packet squrrel from your laptop to confirm access (default pw is hak5squirrel) 
@@ -42,12 +42,13 @@ pcap that `tcpdump -w` writes.
 ## 2. Capture
 
 To perform a capture: 
-  1. Unplug the packet squirrel from everything and set the switch to the position 3, which is one position in the other direction from the position it was in for setup
-  2. Unplug ethernet from the kiosk and plug that cable into the packet squirrel ethernet, then plug in another other ethernet cable to the other side of the packet squirrel connecting to the kiosk
+  1. Unplug the packet squirrel from everything and set the switch to the position 3, which is one position in the other direction from the position it was in for setup: the second position closest to the usb-a
+  2. Unplug ethernet from the kiosk and plug that cable into the packet squirrel ethernet on the eth1 side (the ethernet port on the side that the usb-a is on), then plug in another ethernet cable to the other side of the packet squirrel (eth0, the side with the micro usb on it) connecting to the kiosk
   3. Put the legacy ext4 usb-a drive into thed packet squirrel
   4. Plug in the squirrel via micro-usb for power. 
   5. Reboot kiosk and use as normal to get a good capture.
-  6. Press the button to stop the capture and wait a few seconds before powering down the packet squirrel or pulling the usb-a out to grab the capture for analysis.
+  6. Press the button to stop the capture and WAIT for the write to complete before powering down the packet squirrel or pulling the usb-a out to grab the capture for analysis. THE LIGHT WILL TURN SOLID GREEN when it's ready to pull the usb-a drive. If you pull it before this, YOU WILL LOSE YOUR CAPTURE.
+  **BE PATIENT**. Patience is the key to this step. The longer the capture, the more patient you will need to be.
 
 LED guide while it runs:
 
@@ -238,9 +239,10 @@ but they are always listed in the report, and `--no-arp` / `--no-dhcp` /
 - It reads classic pcap (what `tcpdump -w` writes). If you capture with
   Wireshark/`dumpcap` (pcapng), convert first: `tshark -F pcap -r in.pcapng -w out.pcap`.
 - Capture on a **physical port** (`eth0`, Ethernet). On the Mark 1 the
-  transparent bridge isn't a separate interface, but every frame crosses both
-  physical ports, so `eth0` sees all of it. Other link-layer types are rejected
-  with a hint.
+  transparent bridge isn't a separate interface. In bridge mode eth0 and eth1
+  are symmetric, so either port can face the kiosk and either can be the
+  capture interface; `eth0` is the required capture port in the routed modes,
+  so we default to it. Other link-layer types are rejected with a hint.
 
 ## Files
 

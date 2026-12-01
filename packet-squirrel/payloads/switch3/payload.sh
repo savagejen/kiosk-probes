@@ -24,10 +24,12 @@
 #   It captures; it does not modify, inject, or decrypt.
 #
 # CAPTURE INTERFACE:
-#   We capture on the physical port eth0, NOT a bridge interface. On this
-#   firmware the transparent bridge is not named "br-lan" (the device only has
-#   eth0, eth1, lo), and every forwarded frame crosses both physical ports, so
-#   eth0 alone sees all kiosk traffic in both directions, once, as Ethernet.
+#   We capture on the physical port eth0 (not a bridge interface - on this
+#   firmware the transparent bridge is not a named interface; the device only
+#   has eth0, eth1, lo). Per Hak5's docs, in transparent/bridge mode eth0 and
+#   eth1 are bridged and symmetric: either port can face the kiosk and either
+#   works for capture. eth0 is the required capture interface in the routed
+#   modes (NAT etc.), so we default to eth0 for anyone who later changes NETMODE.
 #
 # CAPTURE DEPTH (set SNAPLEN / EXCLUDE below):
 #   The Mark 1's CPU bridges in software, so capturing full frames of ALL
@@ -143,5 +145,17 @@ BUTTON
 kill "$TPID" 2>/dev/null
 sleep 2
 sync
+# Unmount so every buffer - the kernel's and the stick's own cache - is flushed
+# and the filesystem is left clean. Only after this does green mean the pcap is
+# really on the drive and safe to pull.
+umount /mnt 2>/dev/null
+# Only call it safe if the stick actually unmounted. If something held /mnt the
+# data is at least synced, but a clean pull isn't guaranteed - show red so green
+# never lies.
+if grep -q ' /mnt ' /proc/mounts; then
+    sync
+    LED FAIL
+    exit 1
+fi
 
 LED FINISH
