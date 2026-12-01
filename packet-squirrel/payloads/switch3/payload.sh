@@ -114,8 +114,10 @@ LOG="$CAPDIR/tcpdump.log"
 # speed. Depth and any skip-filter come from SNAPLEN / EXCLUDE above. stderr
 # goes to a log on the stick so a failure can be diagnosed later. EXCLUDE is
 # intentionally unquoted so it expands into filter tokens (or nothing).
+# -Z root: this old tcpdump drops root to a service user by default, and that
+# user may not exist on the Squirrel, which kills it on startup. Stay root.
 LED ATTACK
-tcpdump -i "$CAPIF" -s "$SNAPLEN" -w "$PCAP" $EXCLUDE >"$LOG" 2>&1 &
+tcpdump -i "$CAPIF" -s "$SNAPLEN" -Z root -w "$PCAP" $EXCLUDE >"$LOG" 2>&1 &
 TPID=$!
 
 # Make sure tcpdump actually came up (bad interface, unwritable path, etc.).
@@ -123,7 +125,14 @@ TPID=$!
 # leave no file - exactly the failure this payload used to have.
 sleep 2
 if ! kill -0 "$TPID" 2>/dev/null; then
+    # tcpdump died at startup. Flush its log to the stick NOW so the reason
+    # survives a yank, then show red and wait for the button - you can't SSH
+    # in during a capture, so the button is how you stop and collect. The log
+    # is at vpn-audit/tcpdump.log on the drive.
+    sync
     LED FAIL
+    BUTTON
+    sync
     exit 1
 fi
 
