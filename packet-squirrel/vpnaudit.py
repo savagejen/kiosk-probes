@@ -264,8 +264,8 @@ def read_pcap(fileobj):
     if linktype not in (DLT_EN10MB, DLT_RAW, DLT_LINUX_SLL):
         raise AuditError(
             f"capture link-layer type {linktype} is not supported "
-            "(expected Ethernet). Capture on the bridge interface, e.g. "
-            "'tcpdump -i br-lan'.")
+            "(expected Ethernet). Capture on a physical port, e.g. "
+            "'tcpdump -i eth0'.")
 
     rec_hdr = struct.Struct(endian + "IIII")
     number = 0
@@ -600,12 +600,16 @@ def _result_to_json(result):
 # traffic, so they are hints, not conclusions.
 VPN_PORT_SIGS = {
     ("udp", 51820): ("WireGuard", "strong"),
+    ("udp", 41641): ("Tailscale/WireGuard", "strong"),
     ("udp", 1194): ("OpenVPN", "strong"),
     ("tcp", 1194): ("OpenVPN/TCP", "strong"),
     ("udp", 500): ("IKE/IPsec", "strong"),
     ("udp", 4500): ("IPsec NAT-T", "strong"),
     ("udp", 4501): ("GlobalProtect/IPsec", "strong"),
-    ("tcp", 443): ("TLS 443 (SSL-VPN, or ordinary HTTPS)", "weak"),
+    ("udp", 3478): ("STUN (Tailscale DERP / NAT traversal, also WebRTC)",
+                    "weak"),
+    ("tcp", 443): ("TLS 443 (SSL-VPN / Tailscale DERP, or ordinary HTTPS)",
+                   "weak"),
 }
 VPN_PROTO_SIGS = {
     "esp": ("ESP/IPsec", "strong"),
@@ -669,12 +673,19 @@ def _vpn_signature(flow):
 
 
 def _server_endpoint(flow, local):
-    """Pick the side of a VPN-looking flow that is the concentrator."""
+    """Pick the side of a VPN-looking flow that is the concentrator/peer."""
     sides = [(flow.a_ip, flow.a_port), (flow.b_ip, flow.b_port)]
-    # Prefer the side holding a recognised VPN port.
-    for ip, port in sides:
-        if (flow.proto, port) in VPN_PORT_SIGS:
+    # Sides holding a recognised VPN port.
+    vpn_sides = [(ip, port) for ip, port in sides
+                 if (flow.proto, port) in VPN_PORT_SIGS]
+    # Prefer a VPN-port side that isn't the kiosk. This matters when BOTH ends
+    # share the port (e.g. a Tailscale direct connection on 41641<->41641),
+    # where picking the first side would wrongly name the kiosk as the server.
+    for ip, port in vpn_sides:
+        if ip != local:
             return ip, port
+    if vpn_sides:
+        return vpn_sides[0]
     # ESP/AH have no ports: the server is the side that isn't the kiosk.
     for ip, port in sides:
         if ip != local:

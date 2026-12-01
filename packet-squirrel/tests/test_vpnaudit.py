@@ -515,6 +515,25 @@ class TestSurvey(unittest.TestCase):
             self.survey(frames)["candidates"][0]["label"],
             "GlobalProtect/IPsec")
 
+    # given: traffic on Tailscale's default WireGuard port (udp 41641)
+    # when: it is surveyed
+    # then: the endpoint is reported and labelled Tailscale (strong)
+    def test_tailscale_port(self):
+        frames = [ipv4("10.0.0.2", "100.64.0.5", 17, udp(41641, 41641))]
+        result = self.survey(frames)
+        cands = self._candidates(result)
+        self.assertIn("udp:100.64.0.5:41641", cands)
+        self.assertEqual(cands["udp:100.64.0.5:41641"], "strong")
+        self.assertIn("Tailscale", result["candidates"][0]["label"])
+
+    # given: STUN traffic on udp 3478 (Tailscale DERP / NAT traversal)
+    # when: it is surveyed
+    # then: it surfaces only as a weak candidate
+    def test_stun_3478_is_weak(self):
+        frames = [ipv4("10.0.0.2", "198.51.100.9", 17, udp(50000, 3478))]
+        cands = self._candidates(self.survey(frames))
+        self.assertEqual(cands["udp:198.51.100.9:3478"], "weak")
+
     # given: ESP traffic to a server plus unrelated web traffic
     # when: it is surveyed
     # then: the non-kiosk side of the ESP flow is suggested as the endpoint

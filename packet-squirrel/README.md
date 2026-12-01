@@ -98,6 +98,7 @@ Typical endpoints:
 | OpenVPN (TCP/443) | `tcp` : server IP : `443` |
 | IPsec / IKEv2 | `vpn_endpoints`: `esp` : server IP; `allow`: `udp:SERVER:500` and `udp:SERVER:4500` |
 | GlobalProtect | `vpn_endpoints`: `udp` : gateway IP : `4501` (IPSec); add `tcp` : gateway IP : `443` for the SSL-VPN fallback |
+| Tailscale | WireGuard-based, but **dynamic** - see the note below; `survey` first, then pin what you find |
 
 You can skip the file and pass endpoints on the command line instead:
 
@@ -130,6 +131,33 @@ infers the tunnel from the capture it would audit (a broken VPN leaking
 cleartext could otherwise look like "the busy flow"). Always confirm a suggested
 endpoint against how the VPN is actually configured (`wg show`, the client
 profile, the gateway address) before you trust it.
+
+### Tailscale (and other mesh / NAT-traversing VPNs)
+
+Tailscale is WireGuard underneath, but it does **not** use one fixed server on a
+fixed port, so you cannot just pin `udp:SERVER:51820`. Its traffic has a few
+shapes, and a real capture usually contains more than one:
+
+- **Direct peer (WireGuard):** UDP, default local port **41641**, but the
+  *remote* port is chosen per-peer and shifts with NAT - so pin it by the
+  endpoints `survey` actually reports, not by a guessed port.
+- **DERP relay (fallback when a direct path fails):** TLS over **TCP 443** to
+  Tailscale's relay servers - indistinguishable from ordinary HTTPS by port
+  alone, so `survey` only flags it as a weak `443` hint.
+- **NAT traversal:** STUN on **UDP 3478** (weak - also used by WebRTC).
+- **Control plane:** HTTPS to `controlplane.tailscale.com` (TCP 443).
+
+Workflow: run `survey`, then pin the Tailscale peer endpoints it finds **plus**
+your tailnet's DERP/relay flows (as `allow` entries) so they are not counted as
+leaks. Because the set can change between sessions (new peer, direct-to-relay
+switch), re-survey when the path changes, and treat a single clean capture as a
+snapshot, not a proof for all time.
+
+A consequence for the **content capture** (`EXCLUDE` in the payload): you can't
+cleanly carve out the Tailscale tunnel by one port the way you can with plain
+WireGuard. Exclude by the peer/relay **IPs** you saw in `survey`
+(`not host <peer-ip>`), or just capture everything in full and accept the extra
+load - the port-exclusion shortcut doesn't fit Tailscale.
 
 ## 5. Run the audit
 
@@ -209,8 +237,10 @@ but they are always listed in the report, and `--no-arp` / `--no-dhcp` /
   go to the tunnel, not that the tunnel's crypto is sound.
 - It reads classic pcap (what `tcpdump -w` writes). If you capture with
   Wireshark/`dumpcap` (pcapng), convert first: `tshark -F pcap -r in.pcapng -w out.pcap`.
-- Capture on the **bridge** (`br-lan`, Ethernet). Other link-layer types are
-  rejected with a hint.
+- Capture on a **physical port** (`eth0`, Ethernet). On the Mark 1 the
+  transparent bridge isn't a separate interface, but every frame crosses both
+  physical ports, so `eth0` sees all of it. Other link-layer types are rejected
+  with a hint.
 
 ## Files
 
