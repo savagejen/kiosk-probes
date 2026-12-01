@@ -27,49 +27,41 @@ pcap that `tcpdump -w` writes.
 
 ---
 
-## 1. Hardware setup
+## 1. Setup
 
-Cable the Squirrel **inline** between the network and the kiosk:
+  To setup: 
+  1. Format a small-ish usb-a drive in legacy ext4 format: sudo mkfs.ext4 -O ^64bit,^metadata_csum,^metadata_csum_seed,^orphan_file -L SQUIRREL /dev/sdc1
+  2. Mount the usb-a drive and make a loot directory, then unmount it
+  3. Put the packet squirrel side switch into position 4, which is the position closest to the usb-a port to put it in setup mode
+  4. Plug ethernet cable into your laptop on one end and the packet squirrel on the other
+  5. Plug in squirrel using micro-usb so it's powered
+  6. Wait for the blinking light on top of the packet squirrel to normalize from fast green to slow blinking blue, then run ip addr on your laptop to confirm your laptop sees the device
+  7. Then run ssh -o HostKeyAlgorithms=+ssh-rsa root@172.16.32.1 to ssh into the packet squrrel from your laptop to confirm access (default pw is hak5squirrel) 
+  8. then from new terminal run this scp command to copy the payload from this repo onto the squirrel: scp -o HostKeyAlgorithms=+ssh-rsa packet-squirrel/payloads/switch3/payload.sh root@172.16.32.1:/root/payloads/switch3/payload.sh
+  
+## 2. Capture
 
-```
-   wall jack / switch --[ ETH IN ]-- Packet Squirrel --[ ETH OUT ]-- kiosk NIC
-                                          |
-                                        [ USB ]  flash drive for the capture
-```
-
-- **ETH IN** (the port by the USB jack) goes to the network.
-- **ETH OUT** goes to the kiosk.
-- Insert a USB flash drive (ext4 or FAT), with room for the capture - a busy
-  kiosk can produce hundreds of MB over a shift.
-- Slide the selector switch to **position 3** (the slot this repo's payload
-  installs into). Power it from the kiosk's USB or a wall adapter.
-
-## 2. Install the capture payload
-
-The payload is [`payloads/switch3/payload.sh`](payloads/switch3/payload.sh). It
-runs the Squirrel as a silent transparent bridge (`NETMODE TRANSPARENT` - no IP
-on the data path, injects nothing) and `tcpdump`s the bridge to the USB drive.
-
-Copy it onto the device (default arming-mode address, replace with yours):
-
-```sh
-scp payloads/switch3/payload.sh root@172.16.32.1:/root/payloads/switch3/payload.sh
-# default password: hak5squirrel  - change it: passwd (on the device)
-```
+To perform a capture: 
+  1. Unplug the packet squirrel from everything and set the switch to the position 3, which is one position in the other direction from the position it was in for setup
+  2. Unplug ethernet from the kiosk and plug that cable into the packet squirrel ethernet, then plug in another other ethernet cable to the other side of the packet squirrel connecting to the kiosk
+  3. Put the legacy ext4 usb-a drive into thed packet squirrel
+  4. Plug in the squirrel via micro-usb for power. 
+  5. Reboot kiosk and use as normal to get a good capture.
+  6. Press the button to stop the capture and wait a few seconds before powering down the packet squirrel or pulling the usb-a out to grab the capture for analysis.
 
 LED guide while it runs:
 
 | LED | meaning |
 |---|---|
 | magenta | bringing up the bridge, mounting USB |
-| blue | capturing - let the kiosk run a full cycle |
+| pale blue | capturing - let the kiosk run a full cycle |
 | *(press button)* | stop, flush, unmount |
 | green | done - safe to pull the USB drive |
 | red | no USB storage found; nothing captured |
 
 ## 3. Capture a representative sample
 
-With the payload running (blue LED), let the kiosk go through everything it
+With the payload running (pale blue LED), let the kiosk go through everything it
 normally does: **boot, idle, and each task it performs**. Occasional cleartext
 (a DNS lookup, an NTP sync, an OS/update check, a captive-portal probe) only
 appears when the kiosk actually does that thing, so a too-short capture can pass
